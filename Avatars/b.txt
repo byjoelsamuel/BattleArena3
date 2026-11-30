@@ -1,0 +1,5 @@
+Iron Guardian
+A walking fortress
+45
+45
+10
