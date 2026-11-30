@@ -1,5 +1,4 @@
-﻿
-/**************************************************************
+﻿/**************************************************************
  * Course: DEV110
  * Instructor: Phil Duncan
  * Term: Fall 2026
@@ -36,6 +35,7 @@ namespace AvatarBattleArena
             bool keepPlaying = true;
             bool avatarOneStarts = true;
             int menuChoice;
+            int matchCounter = 0;
 
             WriteLine(
                 "================================\n" +
@@ -48,10 +48,14 @@ namespace AvatarBattleArena
 
             while (keepPlaying)
             {
+                // A new Match is starting, so count it
+                matchCounter++;
+
                 RunBattle(
                     avatarOne,
                     avatarTwo,
-                    avatarOneStarts
+                    avatarOneStarts,
+                    matchCounter
                 );
 
                 //Each time a battle ends, the program switches which avatar gets to go first next time.
@@ -268,9 +272,11 @@ namespace AvatarBattleArena
         static void RunBattle(
             string[] avatarOne,
             string[] avatarTwo,
-            bool avatarOneStarts)
+            bool avatarOneStarts,
+            int matchNumber)
         {
             const int MaximumExchanges = 7;
+            const int BannerWidth = 32;
 
             string[] names = new string[2];
             int[] attacks = new int[2];
@@ -285,6 +291,8 @@ namespace AvatarBattleArena
             int winner = -1;
             int loser;
             bool battleOver = false;
+            string matchTitle;
+            string matchup;
 
             names[0] = avatarOne[0];
             names[1] = avatarTwo[0];
@@ -298,9 +306,18 @@ namespace AvatarBattleArena
             remainingHealth[0] = int.Parse(avatarOne[4]);
             remainingHealth[1] = int.Parse(avatarTwo[4]);
 
+            // Center the match number and matchup in the banner
+            matchTitle = "MATCH #" + matchNumber;
+            matchup = names[0] + " vs. " + names[1];
+
             WriteLine(
                 "\n================================\n" +
                 "          BATTLE BEGINS!        \n" +
+                "================================\n" +
+                matchTitle.PadLeft(
+                    (BannerWidth + matchTitle.Length) / 2) + "\n" +
+                matchup.PadLeft(
+                    (BannerWidth + matchup.Length) / 2) + "\n" +
                 "================================"
             );
 
