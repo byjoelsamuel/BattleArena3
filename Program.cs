@@ -4,18 +4,21 @@
  * Instructor: Phil Duncan
  * Term: Fall 2026
  *
- * Programmer: 
- * Assignment: Avatar Battle System
+ * Programmer: Jacob Forister
+ * Assignment: Avatar Battle System - Match Counter
  *
  * Description:
  * Imports two completed avatar cards and conducts a
  * turn-based battle of up to seven exchanges.
  * Determines a winner and supports repeated playtesting
  * of Attack, Defense, and Health allocations.
+ * Tracks and displays the Match number throughout each
+ * Battle Session.
  *
  * Revision  Date        Comment
  * --------  ----------  -------------------------------
  * 1.0       11/18/2026  Initial prototype
+ * 1.1       11/29/2026  Added Match Counter and removed previous warnings
  **************************************************************/
 
 using static System.Console;
@@ -26,9 +29,9 @@ namespace AvatarBattleArena
     class BattleSystem
     {
         /*
-		 * Controls avatar selection, battle execution,
-		 * and the option to play additional battles.
-		 */
+         * Controls avatar selection, battle execution,
+         * and the option to play additional battles.
+         */
         static void Main(string[] args)
         {
             string[] avatarOne;
@@ -36,6 +39,7 @@ namespace AvatarBattleArena
             bool keepPlaying = true;
             bool avatarOneStarts = true;
             int menuChoice;
+            int matchCounter = 0;
 
             WriteLine(
                 "================================\n" +
@@ -51,10 +55,11 @@ namespace AvatarBattleArena
                 RunBattle(
                     avatarOne,
                     avatarTwo,
-                    avatarOneStarts
+                    avatarOneStarts,
+                    ref matchCounter
                 );
 
-                //Each time a battle ends, the program switches which avatar gets to go first next time.
+                // Switches which avatar attacks first.
                 avatarOneStarts = !avatarOneStarts;
 
                 WriteLine(
@@ -67,7 +72,6 @@ namespace AvatarBattleArena
 
                 if (menuChoice == 1)
                 {
-
                     WriteLine(
                         "\nPreparing another battle..."
                     );
@@ -92,24 +96,21 @@ namespace AvatarBattleArena
         }
 
         /*
-		 * Reads and validates an avatar card from a file.
-		 *
-		 * Input: A label identifying the avatar.
-		 * Output: An array containing five avatar fields.
-		 *
-		 * Card format:
-		 * 0 = Name, 1 = Description, 2 = Attack,
-		 * 3 = Defense, 4 = Health.
-		 */
+         * Reads and validates an avatar card from a file.
+         *
+         * Input: A label identifying the avatar.
+         * Output: An array containing five avatar fields.
+         *
+         * Card format:
+         * 0 = Name, 1 = Description, 2 = Attack,
+         * 3 = Defense, 4 = Health.
+         */
         static string[] ImportAvatar(string avatarLabel)
         {
             string[] avatar = new string[5];
             string[] fileContents;
             string fileName;
             bool validCard = false;
-            int attack;
-            int defense;
-            int health;
 
             while (!validCard)
             {
@@ -181,12 +182,12 @@ namespace AvatarBattleArena
         }
 
         /*
-		 * Verifies that an imported card contains valid
-		 * attributes totaling exactly 100 points.
-		 *
-		 * Input: An array containing avatar information.
-		 * Output: True when the card is valid.
-		 */
+         * Verifies that an imported card contains valid
+         * attributes totaling exactly 100 points.
+         *
+         * Input: An array containing avatar information.
+         * Output: True when the card is valid.
+         */
         static bool ValidateAvatar(string[] avatar)
         {
             const int TotalPoints = 100;
@@ -234,15 +235,6 @@ namespace AvatarBattleArena
                     defense <= MaximumAttribute &&
                     health >= MinimumAttribute &&
                     health <= MaximumAttribute
-
-
-                    //attack >= MinimumAttack &&
-                    //attack <= MaximumAttack &&
-                    //defense >= MinimumDefense &&
-                    //defense <= MaximumDefense &&
-                    //health >= MinimumHealth &&
-                    //health <= MaximumHealth
-
                     )
                 {
                     if (attack + defense + health ==
@@ -257,18 +249,21 @@ namespace AvatarBattleArena
         }
 
         /*
-		 * Conducts a battle between two imported avatars.
-		 *
-		 * Each exchange allows two attacks unless an
-		 * avatar is defeated.
-		 *
-		 * The starting attacker alternates between
-		 * successive battles.
-		 */
+         * Conducts a battle between two imported avatars.
+         *
+         * Each exchange allows two attacks unless an
+         * avatar is defeated.
+         *
+         * The starting attacker alternates between
+         * successive battles.
+         *
+         * Match counter increments once per new Match.
+         */
         static void RunBattle(
             string[] avatarOne,
             string[] avatarTwo,
-            bool avatarOneStarts)
+            bool avatarOneStarts,
+            ref int matchCounter)
         {
             const int MaximumExchanges = 7;
 
@@ -286,6 +281,9 @@ namespace AvatarBattleArena
             int loser;
             bool battleOver = false;
 
+            //Increments once when a new Match begins.
+            matchCounter++;
+
             names[0] = avatarOne[0];
             names[1] = avatarTwo[0];
 
@@ -300,6 +298,8 @@ namespace AvatarBattleArena
 
             WriteLine(
                 "\n================================\n" +
+                "          MATCH #" + matchCounter +
+                "          \n" +
                 "          BATTLE BEGINS!        \n" +
                 "================================"
             );
@@ -321,10 +321,10 @@ namespace AvatarBattleArena
             }
 
             /*
-			 * Each exchange contains up to two turns.
-			 * Combat stops when health reaches zero or
-			 * the seventh exchange is completed.
-			 */
+             * Each exchange contains up to two turns.
+             * Combat stops when health reaches zero or
+             * the seventh exchange is completed.
+             */
             while (exchange <= MaximumExchanges &&
                 !battleOver)
             {
@@ -370,7 +370,10 @@ namespace AvatarBattleArena
 
                 if (!battleOver)
                 {
-                    WriteLine("\nPress a key to bring on the next exchange...");
+                    WriteLine(
+                        "\nPress a key to bring on the next exchange..."
+                    );
+
                     ReadKey(true);
                 }
 
@@ -378,10 +381,10 @@ namespace AvatarBattleArena
             }
 
             /*
-			 * If both avatars survive seven exchanges,
-			 * remaining health determines the winner.
-			 * Equal health initiates sudden death.
-			 */
+             * If both avatars survive seven exchanges,
+             * remaining health determines the winner.
+             * Equal health initiates sudden death.
+             */
             if (!battleOver)
             {
                 WriteLine(
@@ -418,14 +421,14 @@ namespace AvatarBattleArena
         }
 
         /*
-		 * Calculates attack damage after defense.
-		 *
-		 * Input: Attack and Defense attribute values.
-		 * Output: Damage dealt by one attack.
-		 *
-		 * This experimental formula guarantees at least
-		 * one damage point and is intended for playtesting.
-		 */
+         * Calculates attack damage after defense.
+         *
+         * Input: Attack and Defense attribute values.
+         * Output: Damage dealt by one attack.
+         *
+         * This experimental formula guarantees at least
+         * one damage point and is intended for playtesting.
+         */
         static int CalculateDamage(
             int attack,
             int defense)
@@ -452,12 +455,12 @@ namespace AvatarBattleArena
         }
 
         /*
-		 * Applies one attack and displays its result.
-		 *
-		 * Input: Combatant names, current health,
-		 * and calculated damage.
-		 * Output: Defender's updated remaining health.
-		 */
+         * Applies one attack and displays its result.
+         *
+         * Input: Combatant names, current health,
+         * and calculated damage.
+         * Output: Defender's updated remaining health.
+         */
         static int ApplyDamage(
             string attackerName,
             string defenderName,
@@ -482,15 +485,15 @@ namespace AvatarBattleArena
         }
 
         /*
-		 * Resolves a battle tied after seven exchanges.
-		 *
-		 * Each avatar's potential attack damage is
-		 * compared. A random selection resolves an
-		 * otherwise equal result.
-		 *
-		 * Input: Names, Attack, and Defense arrays.
-		 * Output: Index of the winning avatar.
-		 */
+         * Resolves a battle tied after seven exchanges.
+         *
+         * Each avatar's potential attack damage is
+         * compared. A random selection resolves an
+         * otherwise equal result.
+         *
+         * Input: Names, Attack, and Defense arrays.
+         * Output: Index of the winning avatar.
+         */
         static int SuddenDeath(
             string[] names,
             int[] attacks,
@@ -538,10 +541,10 @@ namespace AvatarBattleArena
         }
 
         /*
-		 * Displays an imported avatar's information.
-		 *
-		 * Input: The five fields of an avatar card.
-		 */
+         * Displays an imported avatar's information.
+         *
+         * Input: The five fields of an avatar card.
+         */
         static void DisplayAvatar(string[] avatar)
         {
             WriteLine(
@@ -554,10 +557,10 @@ namespace AvatarBattleArena
         }
 
         /*
-		 * Displays the final battle result.
-		 *
-		 * Input: Winner, loser, and winner's health.
-		 */
+         * Displays the final battle result.
+         *
+         * Input: Winner, loser, and winner's health.
+         */
         static void AnnounceWinner(
             string winner,
             string loser,
@@ -576,10 +579,10 @@ namespace AvatarBattleArena
         }
 
         /*
-		 * Accepts a menu selection between 1 and 3.
-		 *
-		 * Output: A validated integer menu choice.
-		 */
+         * Accepts a menu selection between 1 and 3.
+         *
+         * Output: A validated integer menu choice.
+         */
         static int ReadMenuChoice()
         {
             int choice = 0;
@@ -589,7 +592,7 @@ namespace AvatarBattleArena
             while (!validChoice)
             {
                 Write("\nYour choice (1-3): ");
-                input = Console.ReadLine() ?? "";
+                input = ReadLine() ?? "";
 
                 validChoice = int.TryParse(
                     input, out choice
