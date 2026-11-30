@@ -1,0 +1,5 @@
+Berserker
+Charges in swinging
+45
+45
+10
