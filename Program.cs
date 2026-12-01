@@ -3,20 +3,25 @@
  * Instructor: Phil Duncan
  * Term: Fall 2026
  *
- * Programmer: 
- * Assignment: Avatar Battle System
+ * Programmer: Joel Samuel
+ * Assignment: Inventory, Weapons, and Defense
  *
  * Description:
  * Imports two completed avatar cards and conducts a
  * turn-based battle of up to seven exchanges.
  * Determines a winner and supports repeated playtesting
  * of Attack, Defense, and Health allocations.
+ * Adds an inventory system: avatars equip a weapon and
+ * armor before battle, modifying Attack and Defense.
  *
  * Revision  Date        Comment
  * --------  ----------  -------------------------------
  * 1.0       11/18/2026  Initial prototype
+ * 2.0       12/01/2026  Added inventory system
  **************************************************************/
 
+using System;
+using System.IO;
 using static System.Console;
 using static System.IO.File;
 
@@ -25,17 +30,41 @@ namespace AvatarBattleArena
     class BattleSystem
     {
         /*
-		 * Controls avatar selection, battle execution,
-		 * and the option to play additional battles.
+		 * Controls avatar selection, equipment,
+		 * battle execution, and the option to play
+		 * additional battles.
 		 */
         static void Main(string[] args)
         {
+            // Weapon table: { Name, AttackBonus }
+            string[][] weapons = new string[][]
+            {
+                new string[] { "Rusty Sword", "5" },
+                new string[] { "Iron Axe", "10" },
+                new string[] { "Fire Staff", "15" }
+            };
+
+            // Armor table: { Name, DefenseBonus }
+            string[][] armors = new string[][]
+            {
+                new string[] { "Cloth Tunic", "3" },
+                new string[] { "Leather Vest", "6" },
+                new string[] { "Chain Mail", "10" },
+                new string[] { "Iron Plate", "15" }
+            };
+
             string[] avatarOne;
             string[] avatarTwo;
+            string[] equippedOne;
+            string[] equippedTwo;
             bool keepPlaying = true;
             bool avatarOneStarts = true;
             int menuChoice;
             int matchCounter = 0;
+
+            // Equipment choices: [0]=weapon, [1]=armor
+            int[] gearOne = new int[2];
+            int[] gearTwo = new int[2];
 
             WriteLine(
                 "================================\n" +
@@ -46,14 +75,43 @@ namespace AvatarBattleArena
             avatarOne = ImportAvatar("Avatar 1");
             avatarTwo = ImportAvatar("Avatar 2");
 
+            WriteLine("\n--- Equip " +
+                avatarOne[0] + " ---");
+            gearOne[0] = PickItem(weapons, "weapon");
+            gearOne[1] = PickItem(armors, "armor");
+
+            WriteLine("\n--- Equip " +
+                avatarTwo[0] + " ---");
+            gearTwo[0] = PickItem(weapons, "weapon");
+            gearTwo[1] = PickItem(armors, "armor");
+
             while (keepPlaying)
             {
-                // A new Match is starting, so count it
                 matchCounter++;
 
+                // Build equipped copies so base
+                // avatar stats stay untouched
+                equippedOne = ApplyGear(
+                    avatarOne, weapons, armors,
+                    gearOne
+                );
+                equippedTwo = ApplyGear(
+                    avatarTwo, weapons, armors,
+                    gearTwo
+                );
+
+                ShowEquipment(
+                    avatarOne, weapons, armors,
+                    gearOne
+                );
+                ShowEquipment(
+                    avatarTwo, weapons, armors,
+                    gearTwo
+                );
+
                 RunBattle(
-                    avatarOne,
-                    avatarTwo,
+                    equippedOne,
+                    equippedTwo,
                     avatarOneStarts,
                     matchCounter
                 );
@@ -63,27 +121,65 @@ namespace AvatarBattleArena
 
                 WriteLine(
                     "\n1. Fight again\n" +
-                    "2. Import different avatars\n" +
-                    "3. Exit"
+                    "2. Change equipment\n" +
+                    "3. Import different avatars\n" +
+                    "4. Exit"
                 );
 
                 menuChoice = ReadMenuChoice();
 
-                if (menuChoice == 1)
+                switch (menuChoice)
                 {
-
-                    WriteLine(
-                        "\nPreparing another battle..."
-                    );
-                }
-                else if (menuChoice == 2)
-                {
-                    avatarOne = ImportAvatar("Avatar 1");
-                    avatarTwo = ImportAvatar("Avatar 2");
-                }
-                else
-                {
-                    keepPlaying = false;
+                    case 1:
+                        WriteLine(
+                            "\nPreparing another battle..."
+                        );
+                        break;
+                    case 2:
+                        WriteLine("\n--- Equip " +
+                            avatarOne[0] + " ---");
+                        gearOne[0] = PickItem(
+                            weapons, "weapon"
+                        );
+                        gearOne[1] = PickItem(
+                            armors, "armor"
+                        );
+                        WriteLine("\n--- Equip " +
+                            avatarTwo[0] + " ---");
+                        gearTwo[0] = PickItem(
+                            weapons, "weapon"
+                        );
+                        gearTwo[1] = PickItem(
+                            armors, "armor"
+                        );
+                        break;
+                    case 3:
+                        avatarOne =
+                            ImportAvatar("Avatar 1");
+                        avatarTwo =
+                            ImportAvatar("Avatar 2");
+                        WriteLine("\n--- Equip " +
+                            avatarOne[0] + " ---");
+                        gearOne[0] = PickItem(
+                            weapons, "weapon"
+                        );
+                        gearOne[1] = PickItem(
+                            armors, "armor"
+                        );
+                        WriteLine("\n--- Equip " +
+                            avatarTwo[0] + " ---");
+                        gearTwo[0] = PickItem(
+                            weapons, "weapon"
+                        );
+                        gearTwo[1] = PickItem(
+                            armors, "armor"
+                        );
+                        matchCounter = 0;
+                        break;
+                    default:
+                        // Player chose to exit
+                        keepPlaying = false;
+                        break;
                 }
             }
 
@@ -261,6 +357,142 @@ namespace AvatarBattleArena
         }
 
         /*
+		 * Displays an item list and returns the
+		 * player's choice as an index.
+		 *
+		 * Input: Item table, category label.
+		 * Output: Index of the chosen item.
+		 */
+        static int PickItem(
+            string[][] items,
+            string category)
+        {
+            int choice = 0;
+            bool valid = false;
+            string input;
+            int index;
+
+            WriteLine("\nChoose " + category + ":");
+
+            for (index = 0;
+                index < items.Length;
+                index++)
+            {
+                WriteLine(
+                    "  " + (index + 1) + ". " +
+                    items[index][0] +
+                    " (+" + items[index][1] + ")"
+                );
+            }
+
+            while (!valid)
+            {
+                Write("Your choice (1-" +
+                    items.Length + "): ");
+                input = ReadLine() ?? "";
+
+                valid = int.TryParse(
+                    input, out choice
+                );
+
+                if (valid)
+                {
+                    valid = choice >= 1 &&
+                        choice <= items.Length;
+                }
+
+                if (!valid)
+                {
+                    WriteLine(
+                        "Please enter 1 through " +
+                        items.Length + "."
+                    );
+                }
+            }
+
+            WriteLine(
+                "Equipped: " + items[choice - 1][0]
+            );
+
+            return choice - 1;
+        }
+
+        /*
+		 * Creates a copy of an avatar array with
+		 * equipment bonuses applied to Attack and
+		 * Defense. The original array is not changed.
+		 *
+		 * Input: Base avatar, item tables, gear
+		 *        indices.
+		 * Output: New avatar array with boosted stats.
+		 */
+        static string[] ApplyGear(
+            string[] avatar,
+            string[][] weapons,
+            string[][] armors,
+            int[] gear)
+        {
+            string[] equipped = new string[5];
+            int baseAttack;
+            int baseDefense;
+            int weaponBonus;
+            int armorBonus;
+
+            equipped[0] = avatar[0];
+            equipped[1] = avatar[1];
+            equipped[4] = avatar[4];
+
+            baseAttack = int.Parse(avatar[2]);
+            baseDefense = int.Parse(avatar[3]);
+
+            weaponBonus = int.Parse(
+                weapons[gear[0]][1]
+            );
+            armorBonus = int.Parse(
+                armors[gear[1]][1]
+            );
+
+            equipped[2] = (baseAttack + weaponBonus)
+                .ToString();
+            equipped[3] = (baseDefense + armorBonus)
+                .ToString();
+
+            return equipped;
+        }
+
+        /*
+		 * Displays an avatar's base stats, equipped
+		 * items, and the modified totals.
+		 *
+		 * Input: Base avatar, item tables, gear
+		 *        indices.
+		 */
+        static void ShowEquipment(
+            string[] avatar,
+            string[][] weapons,
+            string[][] armors,
+            int[] gear)
+        {
+            string weaponName;
+            string armorName;
+            string weaponBonus;
+            string armorBonus;
+
+            weaponName = weapons[gear[0]][0];
+            armorName = armors[gear[1]][0];
+            weaponBonus = weapons[gear[0]][1];
+            armorBonus = armors[gear[1]][1];
+
+            WriteLine(
+                "\n" + avatar[0] +
+                "  |  Weapon: " + weaponName +
+                " (+" + weaponBonus + " Atk)" +
+                "  |  Armor: " + armorName +
+                " (+" + armorBonus + " Def)"
+            );
+        }
+
+        /*
 		 * Conducts a battle between two imported avatars.
 		 *
 		 * Each exchange allows two attacks unless an
@@ -306,7 +538,6 @@ namespace AvatarBattleArena
             remainingHealth[0] = int.Parse(avatarOne[4]);
             remainingHealth[1] = int.Parse(avatarTwo[4]);
 
-            // Center the match number and matchup in the banner
             matchTitle = "MATCH #" + matchNumber;
             matchup = names[0] + " vs. " + names[1];
 
@@ -315,9 +546,13 @@ namespace AvatarBattleArena
                 "          BATTLE BEGINS!        \n" +
                 "================================\n" +
                 matchTitle.PadLeft(
-                    (BannerWidth + matchTitle.Length) / 2) + "\n" +
+                    (BannerWidth +
+                    matchTitle.Length) / 2
+                ) + "\n" +
                 matchup.PadLeft(
-                    (BannerWidth + matchup.Length) / 2) + "\n" +
+                    (BannerWidth +
+                    matchup.Length) / 2
+                ) + "\n" +
                 "================================"
             );
 
@@ -593,7 +828,7 @@ namespace AvatarBattleArena
         }
 
         /*
-		 * Accepts a menu selection between 1 and 3.
+		 * Accepts a menu selection between 1 and 4.
 		 *
 		 * Output: A validated integer menu choice.
 		 */
@@ -605,7 +840,7 @@ namespace AvatarBattleArena
 
             while (!validChoice)
             {
-                Write("\nYour choice (1-3): ");
+                Write("\nYour choice (1-4): ");
                 input = Console.ReadLine() ?? "";
 
                 validChoice = int.TryParse(
@@ -615,13 +850,13 @@ namespace AvatarBattleArena
                 if (validChoice)
                 {
                     validChoice =
-                        choice >= 1 && choice <= 3;
+                        choice >= 1 && choice <= 4;
                 }
 
                 if (!validChoice)
                 {
                     WriteLine(
-                        "Please enter 1, 2, or 3."
+                        "Please enter 1, 2, 3, or 4."
                     );
                 }
             }
