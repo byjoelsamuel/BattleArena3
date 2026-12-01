@@ -36,21 +36,39 @@ namespace AvatarBattleArena
 		 */
         static void Main(string[] args)
         {
-            // Weapon table: { Name, AttackBonus }
+            // Weapon table: { Name, AtkBonus, CritDmg }
+            // CritDmg is a fixed bonus added every hit
             string[][] weapons = new string[][]
             {
-                new string[] { "Rusty Sword", "5" },
-                new string[] { "Iron Axe", "10" },
-                new string[] { "Fire Staff", "15" }
+                new string[]
+                    { "Rusty Sword", "9", "2" },
+                new string[]
+                    { "Dual Daggers", "6", "5" },
+                new string[]
+                    { "Crossbow", "7", "4" },
+                new string[]
+                    { "Iron Axe", "12", "2" },
+                new string[]
+                    { "Fire Staff", "10", "4" },
+                new string[]
+                    { "Thunder Cannon", "15", "1" }
             };
 
             // Armor table: { Name, DefenseBonus }
             string[][] armors = new string[][]
             {
-                new string[] { "Cloth Tunic", "3" },
-                new string[] { "Leather Vest", "6" },
-                new string[] { "Chain Mail", "10" },
-                new string[] { "Iron Plate", "15" }
+                new string[]
+                    { "Cloth Robes", "2" },
+                new string[]
+                    { "Leather Vest", "5" },
+                new string[]
+                    { "Chain Mail", "8" },
+                new string[]
+                    { "Arcane Barrier", "10" },
+                new string[]
+                    { "Iron Plate", "12" },
+                new string[]
+                    { "Dragon Scale", "15" }
             };
 
             string[] avatarOne;
@@ -378,11 +396,27 @@ namespace AvatarBattleArena
                 index < items.Length;
                 index++)
             {
-                WriteLine(
-                    "  " + (index + 1) + ". " +
-                    items[index][0] +
-                    " (+" + items[index][1] + ")"
-                );
+                if (items[index].Length >= 3)
+                {
+                    // Weapon: show Atk and Crit
+                    WriteLine(
+                        "  " + (index + 1) + ". " +
+                        items[index][0] +
+                        " (+" + items[index][1] +
+                        " Atk, +" +
+                        items[index][2] + " Crit)"
+                    );
+                }
+                else
+                {
+                    // Armor: show Def only
+                    WriteLine(
+                        "  " + (index + 1) + ". " +
+                        items[index][0] +
+                        " (+" + items[index][1] +
+                        " Def)"
+                    );
+                }
             }
 
             while (!valid)
@@ -432,7 +466,9 @@ namespace AvatarBattleArena
             string[][] armors,
             int[] gear)
         {
-            string[] equipped = new string[5];
+            // 6 elements: Name, Desc, Atk, Def,
+            // Health, CritDamage
+            string[] equipped = new string[6];
             int baseAttack;
             int baseDefense;
             int weaponBonus;
@@ -457,6 +493,9 @@ namespace AvatarBattleArena
             equipped[3] = (baseDefense + armorBonus)
                 .ToString();
 
+            // Store weapon crit damage for battle
+            equipped[5] = weapons[gear[0]][2];
+
             return equipped;
         }
 
@@ -476,17 +515,20 @@ namespace AvatarBattleArena
             string weaponName;
             string armorName;
             string weaponBonus;
+            string weaponCrit;
             string armorBonus;
 
             weaponName = weapons[gear[0]][0];
             armorName = armors[gear[1]][0];
             weaponBonus = weapons[gear[0]][1];
+            weaponCrit = weapons[gear[0]][2];
             armorBonus = armors[gear[1]][1];
 
             WriteLine(
                 "\n" + avatar[0] +
                 "  |  Weapon: " + weaponName +
-                " (+" + weaponBonus + " Atk)" +
+                " (+" + weaponBonus + " Atk, +" +
+                weaponCrit + " Crit)" +
                 "  |  Armor: " + armorName +
                 " (+" + armorBonus + " Def)"
             );
@@ -513,6 +555,7 @@ namespace AvatarBattleArena
             string[] names = new string[2];
             int[] attacks = new int[2];
             int[] defenses = new int[2];
+            int[] critDamages = new int[2];
             int[] remainingHealth = new int[2];
 
             int exchange = 1;
@@ -534,6 +577,9 @@ namespace AvatarBattleArena
 
             defenses[0] = int.Parse(avatarOne[3]);
             defenses[1] = int.Parse(avatarTwo[3]);
+
+            critDamages[0] = int.Parse(avatarOne[5]);
+            critDamages[1] = int.Parse(avatarTwo[5]);
 
             remainingHealth[0] = int.Parse(avatarOne[4]);
             remainingHealth[1] = int.Parse(avatarTwo[4]);
@@ -602,7 +648,8 @@ namespace AvatarBattleArena
 
                     damage = CalculateDamage(
                         attacks[attacker],
-                        defenses[defender]
+                        defenses[defender],
+                        critDamages[attacker]
                     );
 
                     remainingHealth[defender] =
@@ -655,7 +702,8 @@ namespace AvatarBattleArena
                     winner = SuddenDeath(
                         names,
                         attacks,
-                        defenses
+                        defenses,
+                        critDamages
                     );
                 }
             }
@@ -670,9 +718,10 @@ namespace AvatarBattleArena
         }
 
         /*
-		 * Calculates attack damage after defense.
+		 * Calculates attack damage after defense,
+		 * then adds the weapon's fixed crit bonus.
 		 *
-		 * Input: Attack and Defense attribute values.
+		 * Input: Attack, Defense, and CritDamage values.
 		 * Output: Damage dealt by one attack.
 		 *
 		 * This experimental formula guarantees at least
@@ -680,7 +729,8 @@ namespace AvatarBattleArena
 		 */
         static int CalculateDamage(
             int attack,
-            int defense)
+            int defense,
+            int critDamage)
         {
             const int AttackDivisor = 5;
             const int DefenseDivisor = 10;
@@ -699,6 +749,9 @@ namespace AvatarBattleArena
             {
                 damage = MinimumDamage;
             }
+
+            // Fixed crit bonus always applies
+            damage = damage + critDamage;
 
             return damage;
         }
@@ -746,7 +799,8 @@ namespace AvatarBattleArena
         static int SuddenDeath(
             string[] names,
             int[] attacks,
-            int[] defenses)
+            int[] defenses,
+            int[] critDamages)
         {
             Random random = new Random();
             int damageOne;
@@ -754,11 +808,13 @@ namespace AvatarBattleArena
             int winner;
 
             damageOne = CalculateDamage(
-                attacks[0], defenses[1]
+                attacks[0], defenses[1],
+                critDamages[0]
             );
 
             damageTwo = CalculateDamage(
-                attacks[1], defenses[0]
+                attacks[1], defenses[0],
+                critDamages[1]
             );
 
             WriteLine(
@@ -864,4 +920,4 @@ namespace AvatarBattleArena
             return choice;
         }
     }
-}
+} 
