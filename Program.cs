@@ -19,8 +19,14 @@
  * --------  ----------  -------------------------------
  * 1.0       11/18/2026  Initial prototype
  * 1.1       11/29/2026  Added Match Counter and removed previous warnings
+ * 2.0       12/01/2026  Added inventory system
+ * 2.1       12/02/2026  Added a random selection of 3 weapons
+ *                       to choose from before beginning a match
+ * 2.2       12/03/2026  Added random critical hits and announcements
  **************************************************************/
 
+using System;
+using System.IO;
 using static System.Console;
 using static System.IO.File;
 
@@ -29,17 +35,61 @@ namespace AvatarBattleArena
     class BattleSystem
     {
         /*
-         * Controls avatar selection, battle execution,
-         * and the option to play additional battles.
-         */
+		 * Controls avatar selection, equipment,
+		 * battle execution, and the option to play
+		 * additional battles.
+		 */
         static void Main(string[] args)
         {
+            // Weapon table: { Name, AtkBonus, CritChance, CritDamage }
+            // CritDamage is only added when a critical hit occurs
+            string[][] weapons = new string[][]
+            {
+                new string[]
+                    { "Rusty Sword", "9", "10", "5" },
+                new string[]
+                    { "Dual Daggers", "6", "20", "3" },
+                new string[]
+                    { "Crossbow", "7", "15", "4" },
+                new string[]
+                    { "Iron Axe", "12", "5", "10" },
+                new string[]
+                    { "Fire Staff", "10", "12", "5" },
+                new string[]
+                    { "Thunder Cannon", "15", "5", "10" }
+            };
+
+            // Armor table: { Name, DefenseBonus }
+            string[][] armors = new string[][]
+            {
+                new string[]
+                    { "Cloth Robes", "2" },
+                new string[]
+                    { "Leather Vest", "5" },
+                new string[]
+                    { "Chain Mail", "8" },
+                new string[]
+                    { "Arcane Barrier", "10" },
+                new string[]
+                    { "Iron Plate", "12" },
+                new string[]
+                    { "Dragon Scale", "15" }
+            };
+
             string[] avatarOne;
             string[] avatarTwo;
+            string[] equippedOne;
+            string[] equippedTwo;
             bool keepPlaying = true;
             bool avatarOneStarts = true;
             int menuChoice;
             int matchCounter = 0;
+            Random random = new Random();
+            int[] offeredWeapons;
+
+            // Equipment choices: [0]=weapon, [1]=armor
+            int[] gearOne = new int[2];
+            int[] gearTwo = new int[2];
 
             WriteLine(
                 "================================\n" +
@@ -50,40 +100,117 @@ namespace AvatarBattleArena
             avatarOne = ImportAvatar("Avatar 1");
             avatarTwo = ImportAvatar("Avatar 2");
 
+            WriteLine("\n--- Choose Armor for " +
+                avatarOne[0] + " ---");
+            gearOne[1] = PickItem(armors, "armor");
+
+            WriteLine("\n--- Choose Armor for " +
+                avatarTwo[0] + " ---");
+            gearTwo[1] = PickItem(armors, "armor");
+
             while (keepPlaying)
             {
-                RunBattle(
-                    avatarOne,
-                    avatarTwo,
-                    avatarOneStarts,
-                    ref matchCounter
+                matchCounter++;
+
+                // Offer the same three random weapons
+                // to both avatars before each match
+                offeredWeapons = GetRandomWeaponOptions(
+                    weapons, random
                 );
 
-                // Switches which avatar attacks first.
+                WriteLine("\n--- Choose a Weapon for " +
+                    avatarOne[0] + " ---");
+                gearOne[0] = PickWeapon(
+                    weapons, offeredWeapons
+                );
+
+                WriteLine("\n--- Choose a Weapon for " +
+                    avatarTwo[0] + " ---");
+                gearTwo[0] = PickWeapon(
+                    weapons, offeredWeapons
+                );
+
+                // Build equipped copies so base
+                // avatar stats stay untouched
+                equippedOne = ApplyGear(
+                    avatarOne, weapons, armors,
+                    gearOne
+                );
+                equippedTwo = ApplyGear(
+                    avatarTwo, weapons, armors,
+                    gearTwo
+                );
+
+                ShowEquipment(
+                    avatarOne, weapons, armors,
+                    gearOne
+                );
+                ShowEquipment(
+                    avatarTwo, weapons, armors,
+                    gearTwo
+                );
+
+                RunBattle(
+                    equippedOne,
+                    equippedTwo,
+                    avatarOneStarts,
+                    matchCounter,
+                    random
+                );
+
+                //Each time a battle ends, the program switches
+                //which avatar gets to go first next time.
                 avatarOneStarts = !avatarOneStarts;
 
                 WriteLine(
                     "\n1. Fight again\n" +
-                    "2. Import different avatars\n" +
-                    "3. Exit"
+                    "2. Change equipment\n" +
+                    "3. Import different avatars\n" +
+                    "4. Exit"
                 );
 
                 menuChoice = ReadMenuChoice();
 
-                if (menuChoice == 1)
+                switch (menuChoice)
                 {
-                    WriteLine(
-                        "\nPreparing another battle..."
-                    );
-                }
-                else if (menuChoice == 2)
-                {
-                    avatarOne = ImportAvatar("Avatar 1");
-                    avatarTwo = ImportAvatar("Avatar 2");
-                }
-                else
-                {
-                    keepPlaying = false;
+                    case 1:
+                        WriteLine(
+                            "\nPreparing another battle..."
+                        );
+                        break;
+                    case 2:
+                        WriteLine("\n--- Change Armor for " +
+                            avatarOne[0] + " ---");
+                        gearOne[1] = PickItem(
+                            armors, "armor"
+                        );
+                        WriteLine("\n--- Change Armor for " +
+                            avatarTwo[0] + " ---");
+                        gearTwo[1] = PickItem(
+                            armors, "armor"
+                        );
+                        break;
+                    case 3:
+                        avatarOne =
+                            ImportAvatar("Avatar 1");
+                        avatarTwo =
+                            ImportAvatar("Avatar 2");
+                        WriteLine("\n--- Choose Armor for " +
+                            avatarOne[0] + " ---");
+                        gearOne[1] = PickItem(
+                            armors, "armor"
+                        );
+                        WriteLine("\n--- Choose Armor for " +
+                            avatarTwo[0] + " ---");
+                        gearTwo[1] = PickItem(
+                            armors, "armor"
+                        );
+                        matchCounter = 0;
+                        break;
+                    default:
+                        // Player chose to exit
+                        keepPlaying = false;
+                        break;
                 }
             }
 
@@ -96,21 +223,24 @@ namespace AvatarBattleArena
         }
 
         /*
-         * Reads and validates an avatar card from a file.
-         *
-         * Input: A label identifying the avatar.
-         * Output: An array containing five avatar fields.
-         *
-         * Card format:
-         * 0 = Name, 1 = Description, 2 = Attack,
-         * 3 = Defense, 4 = Health.
-         */
+		 * Reads and validates an avatar card from a file.
+		 *
+		 * Input: A label identifying the avatar.
+		 * Output: An array containing five avatar fields.
+		 *
+		 * Card format:
+		 * 0 = Name, 1 = Description, 2 = Attack,
+		 * 3 = Defense, 4 = Health.
+		 */
         static string[] ImportAvatar(string avatarLabel)
         {
             string[] avatar = new string[5];
             string[] fileContents;
             string fileName;
             bool validCard = false;
+            int attack;
+            int defense;
+            int health;
 
             while (!validCard)
             {
@@ -182,12 +312,12 @@ namespace AvatarBattleArena
         }
 
         /*
-         * Verifies that an imported card contains valid
-         * attributes totaling exactly 100 points.
-         *
-         * Input: An array containing avatar information.
-         * Output: True when the card is valid.
-         */
+		 * Verifies that an imported card contains valid
+		 * attributes totaling exactly 100 points.
+		 *
+		 * Input: An array containing avatar information.
+		 * Output: True when the card is valid.
+		 */
         static bool ValidateAvatar(string[] avatar)
         {
             const int TotalPoints = 100;
@@ -235,6 +365,15 @@ namespace AvatarBattleArena
                     defense <= MaximumAttribute &&
                     health >= MinimumAttribute &&
                     health <= MaximumAttribute
+
+
+                    //attack >= MinimumAttack &&
+                    //attack <= MaximumAttack &&
+                    //defense >= MinimumDefense &&
+                    //defense <= MaximumDefense &&
+                    //health >= MinimumHealth &&
+                    //health <= MaximumHealth
+
                     )
                 {
                     if (attack + defense + health ==
@@ -249,27 +388,302 @@ namespace AvatarBattleArena
         }
 
         /*
-         * Conducts a battle between two imported avatars.
+		 * Displays an item list and returns the
+		 * player's choice as an index.
+		 *
+		 * Input: Item table, category label.
+		 * Output: Index of the chosen item.
+		 */
+        static int PickItem(
+            string[][] items,
+            string category)
+        {
+            int choice = 0;
+            bool valid = false;
+            string input;
+            int index;
+
+            WriteLine("\nChoose " + category + ":");
+
+            for (index = 0;
+                index < items.Length;
+                index++)
+            {
+                if (items[index].Length >= 3)
+                {
+                    // Weapon: show Atk and Crit
+                    WriteLine(
+                        "  " + (index + 1) + ". " +
+                        items[index][0] +
+                        " (+" + items[index][1] +
+                        " Atk, " + items[index][2] +
+                        "% Crit Chance, +" +
+                        items[index][3] + " Crit Damage)"
+                    );
+                }
+                else
+                {
+                    // Armor: show Def only
+                    WriteLine(
+                        "  " + (index + 1) + ". " +
+                        items[index][0] +
+                        " (+" + items[index][1] +
+                        " Def)"
+                    );
+                }
+            }
+
+            while (!valid)
+            {
+                Write("Your choice (1-" +
+                    items.Length + "): ");
+                input = ReadLine() ?? "";
+
+                valid = int.TryParse(
+                    input, out choice
+                );
+
+                if (valid)
+                {
+                    valid = choice >= 1 &&
+                        choice <= items.Length;
+                }
+
+                if (!valid)
+                {
+                    WriteLine(
+                        "Please enter 1 through " +
+                        items.Length + "."
+                    );
+                }
+            }
+
+            WriteLine(
+                "Equipped: " + items[choice - 1][0]
+            );
+
+            return choice - 1;
+        }
+
+        /*
+         * Randomly selects three different weapons
+         * from the available weapon table.
          *
-         * Each exchange allows two attacks unless an
-         * avatar is defeated.
-         *
-         * The starting attacker alternates between
-         * successive battles.
-         *
-         * Match counter increments once per new Match.
+         * Input: Weapon table and Random object.
+         * Output: Three weapon indexes.
          */
+        static int[] GetRandomWeaponOptions(
+            string[][] weapons,
+            Random random)
+        {
+            int[] offeredWeapons = new int[3];
+            int candidate;
+            int index;
+            int check;
+            bool duplicate;
+
+            for (index = 0;
+                index < offeredWeapons.Length;
+                index++)
+            {
+                duplicate = true;
+
+                while (duplicate)
+                {
+                    candidate = random.Next(weapons.Length);
+                    duplicate = false;
+
+                    for (check = 0; check < index; check++)
+                    {
+                        if (offeredWeapons[check] == candidate)
+                        {
+                            duplicate = true;
+                        }
+                    }
+
+                    if (!duplicate)
+                    {
+                        offeredWeapons[index] = candidate;
+                    }
+                }
+            }
+
+            return offeredWeapons;
+        }
+
+        /*
+         * Displays the three offered weapons and
+         * returns the player's selected weapon index.
+         *
+         * Input: Weapon table and offered weapon indexes.
+         * Output: Index of the selected weapon.
+         */
+        static int PickWeapon(
+            string[][] weapons,
+            int[] offeredWeapons)
+        {
+            int choice = 0;
+            bool valid = false;
+            string input;
+            int index;
+            int weaponIndex;
+
+            WriteLine("\nChoose one of these weapons:");
+
+            for (index = 0;
+                index < offeredWeapons.Length;
+                index++)
+            {
+                weaponIndex = offeredWeapons[index];
+
+                WriteLine(
+                    (index + 1) + ". " +
+                    weapons[weaponIndex][0] +
+                    " (+" + weapons[weaponIndex][1] +
+                    " Atk, " + weapons[weaponIndex][2] +
+                    "% Crit Chance, +" + weapons[weaponIndex][3] +
+                    " Crit Damage)"
+                );
+            }
+
+            while (!valid)
+            {
+                Write("Your choice (1-3): ");
+                input = ReadLine() ?? "";
+
+                valid = int.TryParse(input, out choice);
+
+                if (valid)
+                {
+                    valid = choice >= 1 && choice <= 3;
+                }
+
+                if (!valid)
+                {
+                    WriteLine("Please enter 1, 2, or 3.");
+                }
+            }
+
+            weaponIndex = offeredWeapons[choice - 1];
+
+            WriteLine(
+                "Equipped: " + weapons[weaponIndex][0]
+            );
+
+            return weaponIndex;
+        }
+
+        /*
+		 * Creates a copy of an avatar array with
+		 * equipment bonuses applied to Attack and
+		 * Defense. The original array is not changed.
+		 *
+		 * Input: Base avatar, item tables, gear
+		 *        indices.
+		 * Output: New avatar array with boosted stats.
+		 */
+        static string[] ApplyGear(
+            string[] avatar,
+            string[][] weapons,
+            string[][] armors,
+            int[] gear)
+        {
+            // 7 elements: Name, Desc, Atk, Def,
+            // Health, CritChance, CritDamage
+            string[] equipped = new string[7];
+            int baseAttack;
+            int baseDefense;
+            int weaponBonus;
+            int armorBonus;
+
+            equipped[0] = avatar[0];
+            equipped[1] = avatar[1];
+            equipped[4] = avatar[4];
+
+            baseAttack = int.Parse(avatar[2]);
+            baseDefense = int.Parse(avatar[3]);
+
+            weaponBonus = int.Parse(
+                weapons[gear[0]][1]
+            );
+            armorBonus = int.Parse(
+                armors[gear[1]][1]
+            );
+
+            equipped[2] = (baseAttack + weaponBonus)
+                .ToString();
+            equipped[3] = (baseDefense + armorBonus)
+                .ToString();
+
+            // Store critical chance and damage for battle
+            equipped[5] = weapons[gear[0]][2];
+            equipped[6] = weapons[gear[0]][3];
+
+            return equipped;
+        }
+
+        /*
+		 * Displays an avatar's base stats, equipped
+		 * items, and the modified totals.
+		 *
+		 * Input: Base avatar, item tables, gear
+		 *        indices.
+		 */
+        static void ShowEquipment(
+            string[] avatar,
+            string[][] weapons,
+            string[][] armors,
+            int[] gear)
+        {
+            string weaponName;
+            string armorName;
+            string weaponBonus;
+            string weaponCritChance;
+            string weaponCritDamage;
+            string armorBonus;
+
+            weaponName = weapons[gear[0]][0];
+            armorName = armors[gear[1]][0];
+            weaponBonus = weapons[gear[0]][1];
+            weaponCritChance = weapons[gear[0]][2];
+            weaponCritDamage = weapons[gear[0]][3];
+            armorBonus = armors[gear[1]][1];
+
+            WriteLine(
+                "\n" + avatar[0] +
+                "  |  Weapon: " + weaponName +
+                " (+" + weaponBonus + " Atk, " +
+                weaponCritChance + "% Crit Chance, +" +
+                weaponCritDamage + " Crit Damage)" +
+                "  |  Armor: " + armorName +
+                " (+" + armorBonus + " Def)"
+            );
+        }
+
+        /*
+		 * Conducts a battle between two imported avatars.
+		 *
+		 * Each exchange allows two attacks unless an
+		 * avatar is defeated.
+		 *
+		 * The starting attacker alternates between
+		 * successive battles.
+		 */
         static void RunBattle(
             string[] avatarOne,
             string[] avatarTwo,
             bool avatarOneStarts,
-            ref int matchCounter)
+            int matchNumber,
+            Random random)
         {
             const int MaximumExchanges = 7;
+            const int BannerWidth = 32;
 
             string[] names = new string[2];
             int[] attacks = new int[2];
             int[] defenses = new int[2];
+            int[] critChances = new int[2];
+            int[] critDamages = new int[2];
             int[] remainingHealth = new int[2];
 
             int exchange = 1;
@@ -279,10 +693,10 @@ namespace AvatarBattleArena
             int damage;
             int winner = -1;
             int loser;
+            bool criticalHit;
             bool battleOver = false;
-
-            //Increments once when a new Match begins.
-            matchCounter++;
+            string matchTitle;
+            string matchup;
 
             names[0] = avatarOne[0];
             names[1] = avatarTwo[0];
@@ -293,14 +707,30 @@ namespace AvatarBattleArena
             defenses[0] = int.Parse(avatarOne[3]);
             defenses[1] = int.Parse(avatarTwo[3]);
 
+            critChances[0] = int.Parse(avatarOne[5]);
+            critChances[1] = int.Parse(avatarTwo[5]);
+
+            critDamages[0] = int.Parse(avatarOne[6]);
+            critDamages[1] = int.Parse(avatarTwo[6]);
+
             remainingHealth[0] = int.Parse(avatarOne[4]);
             remainingHealth[1] = int.Parse(avatarTwo[4]);
 
+            matchTitle = "MATCH #" + matchNumber;
+            matchup = names[0] + " vs. " + names[1];
+
             WriteLine(
                 "\n================================\n" +
-                "          MATCH #" + matchCounter +
-                "          \n" +
                 "          BATTLE BEGINS!        \n" +
+                "================================\n" +
+                matchTitle.PadLeft(
+                    (BannerWidth +
+                    matchTitle.Length) / 2
+                ) + "\n" +
+                matchup.PadLeft(
+                    (BannerWidth +
+                    matchup.Length) / 2
+                ) + "\n" +
                 "================================"
             );
 
@@ -320,11 +750,6 @@ namespace AvatarBattleArena
                 );
             }
 
-            /*
-             * Each exchange contains up to two turns.
-             * Combat stops when health reaches zero or
-             * the seventh exchange is completed.
-             */
             while (exchange <= MaximumExchanges &&
                 !battleOver)
             {
@@ -350,7 +775,11 @@ namespace AvatarBattleArena
 
                     damage = CalculateDamage(
                         attacks[attacker],
-                        defenses[defender]
+                        defenses[defender],
+                        critChances[attacker],
+                        critDamages[attacker],
+                        random,
+                        out criticalHit
                     );
 
                     remainingHealth[defender] =
@@ -358,7 +787,8 @@ namespace AvatarBattleArena
                             names[attacker],
                             names[defender],
                             remainingHealth[defender],
-                            damage
+                            damage,
+                            criticalHit
                         );
 
                     if (remainingHealth[defender] == 0)
@@ -370,21 +800,14 @@ namespace AvatarBattleArena
 
                 if (!battleOver)
                 {
-                    WriteLine(
-                        "\nPress a key to bring on the next exchange..."
-                    );
-
+                    WriteLine("\nPress a key to bring" +
+                        " on the next exchange...");
                     ReadKey(true);
                 }
 
                 exchange++;
             }
 
-            /*
-             * If both avatars survive seven exchanges,
-             * remaining health determines the winner.
-             * Equal health initiates sudden death.
-             */
             if (!battleOver)
             {
                 WriteLine(
@@ -406,7 +829,10 @@ namespace AvatarBattleArena
                     winner = SuddenDeath(
                         names,
                         attacks,
-                        defenses
+                        defenses,
+                        critChances,
+                        critDamages,
+                        random
                     );
                 }
             }
@@ -421,17 +847,16 @@ namespace AvatarBattleArena
         }
 
         /*
-         * Calculates attack damage after defense.
-         *
-         * Input: Attack and Defense attribute values.
-         * Output: Damage dealt by one attack.
-         *
-         * This experimental formula guarantees at least
-         * one damage point and is intended for playtesting.
+         * Calculates normal damage and then checks
+         * whether the attack becomes a critical hit.
          */
         static int CalculateDamage(
             int attack,
-            int defense)
+            int defense,
+            int critChance,
+            int critDamage,
+            Random random,
+            out bool criticalHit)
         {
             const int AttackDivisor = 5;
             const int DefenseDivisor = 10;
@@ -440,6 +865,7 @@ namespace AvatarBattleArena
             int attackPower;
             int defenseReduction;
             int damage;
+            int roll;
 
             attackPower = attack / AttackDivisor;
             defenseReduction = defense / DefenseDivisor;
@@ -451,21 +877,27 @@ namespace AvatarBattleArena
                 damage = MinimumDamage;
             }
 
+            // Roll from 1 to 100 to check critical chance
+            roll = random.Next(1, 101);
+            criticalHit = roll <= critChance;
+
+            if (criticalHit)
+            {
+                damage = damage + critDamage;
+            }
+
             return damage;
         }
 
         /*
-         * Applies one attack and displays its result.
-         *
-         * Input: Combatant names, current health,
-         * and calculated damage.
-         * Output: Defender's updated remaining health.
+         * Applies one attack and announces critical hits.
          */
         static int ApplyDamage(
             string attackerName,
             string defenderName,
             int defenderHealth,
-            int damage)
+            int damage,
+            bool criticalHit)
         {
             defenderHealth -= damage;
 
@@ -476,8 +908,16 @@ namespace AvatarBattleArena
 
             WriteLine(
                 "\nAttacker: " + attackerName +
-                "\n\nDefender: " + defenderName +
-                "\nDamage: " + damage +
+                "\n\nDefender: " + defenderName
+            );
+
+            if (criticalHit)
+            {
+                WriteLine("!!! CRITICAL HIT !!!");
+            }
+
+            WriteLine(
+                "Damage: " + damage +
                 "\nRemaining health: " + defenderHealth
             );
 
@@ -485,31 +925,39 @@ namespace AvatarBattleArena
         }
 
         /*
-         * Resolves a battle tied after seven exchanges.
-         *
-         * Each avatar's potential attack damage is
-         * compared. A random selection resolves an
-         * otherwise equal result.
-         *
-         * Input: Names, Attack, and Defense arrays.
-         * Output: Index of the winning avatar.
-         */
+		 * Resolves a battle tied after seven exchanges.
+		 *
+		 * Each avatar's potential attack damage is
+		 * compared. A random selection resolves an
+		 * otherwise equal result.
+		 *
+		 * Input: Names, Attack, and Defense arrays.
+		 * Output: Index of the winning avatar.
+		 */
         static int SuddenDeath(
             string[] names,
             int[] attacks,
-            int[] defenses)
+            int[] defenses,
+            int[] critChances,
+            int[] critDamages,
+            Random random)
         {
-            Random random = new Random();
             int damageOne;
             int damageTwo;
             int winner;
+            bool criticalOne;
+            bool criticalTwo;
 
             damageOne = CalculateDamage(
-                attacks[0], defenses[1]
+                attacks[0], defenses[1],
+                critChances[0], critDamages[0],
+                random, out criticalOne
             );
 
             damageTwo = CalculateDamage(
-                attacks[1], defenses[0]
+                attacks[1], defenses[0],
+                critChances[1], critDamages[1],
+                random, out criticalTwo
             );
 
             WriteLine(
@@ -517,7 +965,9 @@ namespace AvatarBattleArena
                 "          SUDDEN DEATH!         \n" +
                 "================================\n" +
                 names[0] + " damage: " + damageOne +
-                "\n" + names[1] + " damage: " + damageTwo
+                (criticalOne ? " (CRITICAL HIT!)" : "") +
+                "\n" + names[1] + " damage: " + damageTwo +
+                (criticalTwo ? " (CRITICAL HIT!)" : "")
             );
 
             if (damageOne > damageTwo)
@@ -541,10 +991,10 @@ namespace AvatarBattleArena
         }
 
         /*
-         * Displays an imported avatar's information.
-         *
-         * Input: The five fields of an avatar card.
-         */
+		 * Displays an imported avatar's information.
+		 *
+		 * Input: The five fields of an avatar card.
+		 */
         static void DisplayAvatar(string[] avatar)
         {
             WriteLine(
@@ -557,10 +1007,10 @@ namespace AvatarBattleArena
         }
 
         /*
-         * Displays the final battle result.
-         *
-         * Input: Winner, loser, and winner's health.
-         */
+		 * Displays the final battle result.
+		 *
+		 * Input: Winner, loser, and winner's health.
+		 */
         static void AnnounceWinner(
             string winner,
             string loser,
@@ -579,10 +1029,10 @@ namespace AvatarBattleArena
         }
 
         /*
-         * Accepts a menu selection between 1 and 3.
-         *
-         * Output: A validated integer menu choice.
-         */
+		 * Accepts a menu selection between 1 and 4.
+		 *
+		 * Output: A validated integer menu choice.
+		 */
         static int ReadMenuChoice()
         {
             int choice = 0;
@@ -591,7 +1041,7 @@ namespace AvatarBattleArena
 
             while (!validChoice)
             {
-                Write("\nYour choice (1-3): ");
+                Write("\nYour choice (1-4): ");
                 input = ReadLine() ?? "";
 
                 validChoice = int.TryParse(
@@ -601,13 +1051,13 @@ namespace AvatarBattleArena
                 if (validChoice)
                 {
                     validChoice =
-                        choice >= 1 && choice <= 3;
+                        choice >= 1 && choice <= 4;
                 }
 
                 if (!validChoice)
                 {
                     WriteLine(
-                        "Please enter 1, 2, or 3."
+                        "Please enter 1, 2, 3, or 4."
                     );
                 }
             }
